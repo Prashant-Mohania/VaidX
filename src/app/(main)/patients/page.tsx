@@ -205,7 +205,6 @@ function PatientsPage() {
 
   return (
     <div className="container mx-auto py-8">
-      {/* ...existing code... */}
       <PageHeader
         title="Patient Management"
         description="Schedule new appointments, manage the daily queue, and view patient records."
@@ -243,11 +242,204 @@ function PatientsPage() {
           </Dialog>
         }
       />
-      {/* ...existing code... */}
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        {/* ...existing code... */}
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="scheduler">
+            <CalendarDays className="h-4 w-4 mr-2" />
+            Appointment Scheduler
+          </TabsTrigger>
+          <TabsTrigger value="queue">
+            <List className="h-4 w-4 mr-2" />
+            Patient Queue
+          </TabsTrigger>
+          <TabsTrigger value="list">
+            <BookUser className="h-4 w-4 mr-2" />
+            Patient List
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="scheduler" className="mt-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-2xl">
+                        {format(currentMonth, "MMMM yyyy")}
+                      </CardTitle>
+                      <CardDescription>
+                        Select a date to see available time slots.
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => setCurrentMonth(new Date())}
+                      >
+                        Today
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() =>
+                          setCurrentMonth(subMonths(currentMonth, 1))
+                        }
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        <span className="sr-only">Previous Month</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() =>
+                          setCurrentMonth(addMonths(currentMonth, 1))
+                        }
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                        <span className="sr-only">Next Month</span>
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-7 text-center text-sm font-medium text-muted-foreground border-b pb-2">
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                      (day) => (
+                        <div key={day}>{day}</div>
+                      )
+                    )}
+                  </div>
+                  <div className="grid grid-cols-7 grid-rows-6">
+                    {eachDayOfInterval({
+                      start: startOfWeek(startOfMonth(currentMonth)),
+                      end: endOfWeek(endOfMonth(currentMonth)),
+                    }).map((day, dayIdx) => {
+                      const dayKey = format(day, "yyyy-MM-dd");
+                      const appointmentCount = appointmentsByDay[dayKey];
+                      return (
+                        <div
+                          key={dayIdx}
+                          className={cn(
+                            "border-r border-b p-1 h-28",
+                            format(day, "M") !== format(currentMonth, "M") &&
+                              "bg-muted/50"
+                          )}
+                        >
+                          <button
+                            onClick={() => handleDateSelect(day)}
+                            className={cn(
+                              "w-full h-full flex flex-col items-start p-2 rounded-md transition-colors",
+                              isSameDay(day, selectedDate)
+                                ? "bg-primary text-primary-foreground"
+                                : "hover:bg-accent/50"
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "font-semibold",
+                                isSameDay(day, new Date()) &&
+                                  "text-accent font-bold"
+                              )}
+                            >
+                              {format(day, "d")}
+                            </span>
+                            {appointmentCount > 0 && (
+                              <span
+                                className={cn(
+                                  "mt-auto text-xs font-semibold self-end rounded-full h-5 w-5 flex items-center justify-center",
+                                  isSameDay(day, selectedDate)
+                                    ? "bg-primary-foreground text-primary"
+                                    : "bg-accent text-accent-foreground"
+                                )}
+                              >
+                                {appointmentCount}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            <div className="lg:col-span-1">
+              <TimeSlots
+                selectedDate={selectedDate}
+                patients={patientsForSelectedDate}
+                onTimeSelect={handleTimeSelect}
+              />
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="queue" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Queue for {format(selectedDate, "PPP")}</CardTitle>
+              <CardDescription>
+                List of patients scheduled for this date. Click 'Start Visit' to
+                manage patient records.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {patientsForSelectedDate.length > 0 ? (
+                <div className="space-y-4">
+                  {patientsForSelectedDate.map((patient) => (
+                    <div
+                      key={patient.id}
+                      className="flex items-center justify-between p-4 border rounded-lg shadow-sm hover:bg-muted/50 transition-colors"
+                    >
+                      <div>
+                        <p className="font-semibold">
+                          {patient.firstName} {patient.lastName}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Appt at:{" "}
+                          {patient.appointmentDateTime
+                            ? format(new Date(patient.appointmentDateTime), "p")
+                            : "N/A"}
+                        </p>
+                      </div>
+                      <Button onClick={() => handleStartVisit(patient)}>
+                        Start Visit
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center min-h-[200px] text-center border-2 border-dashed border-border rounded-lg p-4">
+                  <CalendarDays className="h-10 w-10 text-muted-foreground mb-3" />
+                  <p className="text-muted-foreground">
+                    No patients scheduled for {format(selectedDate, "PPP")}.
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Select a different date or schedule a new patient.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="list" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>All Patients</CardTitle>
+              <CardDescription>
+                Search and select a patient to view their detailed visit
+                history.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PatientsTable
+                patients={patients}
+                onPatientSelect={handleViewHistory}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
-      {/* ...existing code... */}
+
       <PatientVisitDialog
         patient={selectedPatientForVisit}
         invoices={invoices.filter(
@@ -267,6 +459,7 @@ function PatientsPage() {
         onAddFollowUp={addFollowUp}
         allPatients={patients}
       />
+
       <PatientHistoryDialog
         patient={selectedPatientForHistory}
         invoices={invoices.filter(
